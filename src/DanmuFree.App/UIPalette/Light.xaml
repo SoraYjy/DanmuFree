@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- 控制面板自有调色板 · 浅色（Fluent 浅色：窗口底 F3F3F3、卡片纯白、深灰文字）。说明同 Dark.xaml。 -->
+  <Color x:Key="PaletteName">#FFF3F3F3</Color><!-- 哨兵键：仅标记「这是浅色板」，无消费方 -->
+
+  <SolidColorBrush x:Key="WindowBgBrush" Color="#FFF3F3F3"/>
+  <SolidColorBrush x:Key="TitleBarBrush" Color="#FFEFEFEF"/>
+  <SolidColorBrush x:Key="CardBrush" Color="#FFFFFFFF"/>
+  <SolidColorBrush x:Key="RowBrush" Color="#FFF7F7F7"/>
+  <SolidColorBrush x:Key="RowBorderBrush" Color="#FFDDDDDD"/>
+
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FF1A1A1A"/>
+  <SolidColorBrush x:Key="TextLabelBrush" Color="#FF3D3D3D"/>
+  <SolidColorBrush x:Key="TextSubBrush" Color="#FF5A5A5A"/>
+  <SolidColorBrush x:Key="TextHintBrush" Color="#FF767676"/>
+
+  <SolidColorBrush x:Key="PillHoverBrush" Color="#14000000"/>
+  <SolidColorBrush x:Key="TitleBtnHoverBrush" Color="#22000000"/>
+  <SolidColorBrush x:Key="TitleBtnPressedBrush" Color="#33000000"/>
+
+  <SolidColorBrush x:Key="AccentInfoBrush" Color="#FF0277BD"/>
+  <SolidColorBrush x:Key="AccentWatchBrush" Color="#FFAA00AA"/>
+  <SolidColorBrush x:Key="AccentLikeBrush" Color="#FFD32F2F"/>
+</ResourceDictionary>

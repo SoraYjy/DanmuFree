@@ -10,10 +10,8 @@ namespace DanmuFree.App.Services;
 /// </summary>
 public sealed class FileLogger
 {
-    private static string LogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DanmuFree",
-        "log.txt");
+    // 数据目录走 AppPaths（v2.0.0 两实例制：验收实例在 %AppData%/DanmuFree-debug，见 AppPaths 注释）。
+    private static string LogPath => Path.Combine(AppPaths.Root, "log.txt");
 
     private readonly object _gate = new();
 

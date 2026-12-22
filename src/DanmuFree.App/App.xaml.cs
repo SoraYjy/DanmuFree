@@ -19,6 +19,9 @@ public partial class App : Application
     public static bool IsExiting;
     protected override void OnStartup(StartupEventArgs e)
     {
+        // 验收实例首次启动：从正式版复制 settings.json 起步（正式实例此调用为空操作，见 AppPaths）。
+        // 必须在 DanmuViewModel 构造（Load settings）之前。
+        AppPaths.EnsureDebugSeeded(_log);
         DispatcherUnhandledException += (_, a) => { _log.Error("UI 未捕获异常", a.Exception); a.Handled = true; };
         AppDomain.CurrentDomain.UnhandledException += (_, a) => _log.Error("AppDomain 异常", a.ExceptionObject as Exception);
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, a) => { _log.Error("未观察 Task 异常", a.Exception); a.SetObserved(); };
@@ -30,6 +33,11 @@ public partial class App : Application
         // 控制面板常驻：随主窗启动、独立任务栏项、可最小化；× 退出程序。
         var control = new ControlWindow(vm);
         control.Show();
+#if DEBUG_VARIANT
+        // 验收实例标记：任务栏 / Alt+Tab 一眼区分，防误关正式实例、误把验收当正式用。
+        main.Title += " [DEBUG]";
+        control.Title += " [DEBUG]";
+#endif
         base.OnStartup(e);
 
         // 抖音签名依赖本机 node；后台探测，缺失仅记日志（不弹窗、不影响 B站）。

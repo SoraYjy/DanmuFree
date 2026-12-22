@@ -144,6 +144,9 @@ public partial class DanmuViewModel : ViewModelBase
     [ObservableProperty] private string? _ttsBlockedWords = "";
     // 礼物感谢文案模板：{用户名} {礼物名} {数量}；空 = 内置默认「xx 送了 N 个 yy」。改了即时生效
     [ObservableProperty] private string _ttsGiftTemplate = "";
+    // 控制面板风格 "System"/"Light"/"Dark"（AppSettings.UiTheme，默认 Dark）。变更由 ControlWindow
+    // 订阅 PropertyChanged 后应用（App 级 ThemesDictionary + 自有调色板整体替换），VM 不碰 WPF API。
+    [ObservableProperty] private string _uiTheme = "Dark";
     // TTS 健康状态行（朗读 TAB）：60s 心跳 + 真实合成结果；故障显示人话原因
     //（如「微软 Edge 朗读服务端故障」），让用户一眼分清「软件坏了」还是「微软那边挂了」
     [ObservableProperty] private string _ttsHealthText = "";
@@ -234,6 +237,7 @@ public partial class DanmuViewModel : ViewModelBase
         TtsQueueCapacity = s.TtsQueueCapacity;
         TtsBlockedWords = s.TtsBlockedWords ?? "";
         TtsGiftTemplate = s.TtsGiftTemplate ?? "";
+        UiTheme = string.IsNullOrWhiteSpace(s.UiTheme) ? "Dark" : s.UiTheme;
         // 不念用户黑名单（行模型订阅变更 → 重建匹配集合；存盘时过滤空行）
         foreach (var u in s.TtsMutedUsers)
         {
@@ -577,6 +581,7 @@ public partial class DanmuViewModel : ViewModelBase
             TtsQueueCapacity = TtsQueueCapacity,
             TtsBlockedWords = TtsBlockedWords,
             TtsGiftTemplate = string.IsNullOrWhiteSpace(TtsGiftTemplate) ? null : TtsGiftTemplate.Trim(),
+            UiTheme = string.IsNullOrWhiteSpace(UiTheme) ? "Dark" : UiTheme,
             TtsMutedUsers = MutedUsers.Select(m => m.UserName.Trim()).Where(u => u.Length > 0).ToList(),
             ReplyRulesEnabled = ReplyRulesEnabled,
             ReplyRules = ReplyRules.Select(r => new ReplyRuleConfig

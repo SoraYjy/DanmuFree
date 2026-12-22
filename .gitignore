@@ -10,3 +10,6 @@ probe/
 
 # 开发过程草稿（superpowers 生成的 plan/spec，含本机路径）—— 磁盘保留，但不进公开仓库
 docs/
+
+# v2.0.0 验收构建产物（pack-debug.sh 产出：DanmuFreeDebug.exe + sign/edge/node），不入库
+debug/

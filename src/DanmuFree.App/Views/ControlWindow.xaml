@@ -3,18 +3,109 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="clr-namespace:DanmuFree.App.Converters"
         xmlns:vm="clr-namespace:DanmuFree.App.ViewModels"
-        Title="控制" Width="360" Height="640"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="控制" Width="384" Height="680"
         WindowStyle="None"
         AllowsTransparency="True"
-        Background="#FF1E1E1E"
+        Background="{DynamicResource WindowBgBrush}"
         ResizeMode="CanResizeWithGrip"
-        MinWidth="340" MinHeight="420"
+        MinWidth="360" MinHeight="440"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="True">
   <Window.Resources>
-    <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-    <conv:EnumToBoolConverter x:Key="EnumToBool"/>
-    <conv:StringEqualsConverter x:Key="StringEquals"/>
+    <!-- wpfui 隐式样式只在控制窗作用域合并（restyle-only）：不外溢到弹幕窗/通知窗/扫码窗。
+         ThemesDictionary（颜色主题）已挪到 App.xaml——ApplicationThemeManager.Apply（风格切换）
+         只换 App 级主题字典；这里只留 ControlsDictionary，其样式内的颜色键经 app 级解析。
+         注意必须包 ResourceDictionary.MergedDictionaries：无 key 的 ui: 字典直接裸放成
+         Window.Resources 子项会被 BAML 解析当成对 Resources 属性的重复赋值（运行时
+         XamlDuplicateMemberException，编译期 0 错 0 警查不出；实测异常行号正指第二个字典行） -->
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ui:ControlsDictionary />
+      </ResourceDictionary.MergedDictionaries>
+      <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+      <conv:EnumToBoolConverter x:Key="EnumToBool"/>
+      <conv:StringEqualsConverter x:Key="StringEquals"/>
+
+      <!-- TAB 头 = Win11 分段控件风格胶囊药丸（用户反馈：要显眼、两侧都要圆润）：选中实心 accent
+           药丸 + 深色粗体字（对 #60CDFF 亮底对比 ~8.6:1），未选透明灰字、hover 微亮药丸。
+           CornerRadius 16（胶囊高约 31，WPF 自动钳到半高）= 两侧全圆。刻意不加 SnapsToDevicePixels：
+           圆角边落在小数像素时会被像素对齐切直（实测症状：药丸一侧圆一侧尖——右边跟着变宽的文字
+           走、必踩半像素）。悬停触发放前面，选中触发在后——两个都真时选中胜 -->
+      <Style TargetType="TabItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextLabelBrush}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Padding" Value="14,7"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TabItem">
+              <Border x:Name="Pill" Background="Transparent" CornerRadius="16"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"
+                                  TextBlock.Foreground="{TemplateBinding Foreground}"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Pill" Property="Background" Value="{DynamicResource PillHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="Pill" Property="Background" Value="#FF60CDFF"/>
+                  <Setter Property="Foreground" Value="#FF121212"/>
+                  <Setter Property="FontWeight" Value="SemiBold"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- 标题栏窗控按钮：透明底、hover 微亮、圆角 4（Fluent chrome 惯例）；显式 Style 压过隐式 Button 样式 -->
+      <Style x:Key="TitleButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource TextLabelBrush}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Width" Value="30"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bg" Background="Transparent" CornerRadius="4">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource TitleBtnHoverBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="{DynamicResource TitleBtnPressedBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- 功能分区卡片（v2.0.0：TAB 内按功能分组，用户按块找设置而不是扫一列） -->
+      <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+      </Style>
+      <Style x:Key="CardTitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,0,8"/>
+      </Style>
+      <Style x:Key="CardHint" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextHintBrush}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+    </ResourceDictionary>
   </Window.Resources>
   <Grid Background="Transparent">
     <Grid.RowDefinitions>
@@ -23,420 +114,494 @@
     </Grid.RowDefinitions>
 
     <!-- 标题栏（拖动区）：按住空白处拖动；— 最小化到任务栏（常驻），× 退出程序 -->
-    <Border Grid.Row="0" Background="#FF2A2A2A" Padding="8,4"
+    <Border Grid.Row="0" Background="{DynamicResource TitleBarBrush}" Padding="8,4"
             PreviewMouseLeftButtonDown="OnTitleMouseDown">
       <Grid>
-        <TextBlock Text="控制" Foreground="#FFCCCCCC" VerticalAlignment="Center" FontWeight="Bold"/>
+        <TextBlock Text="控制" Foreground="{DynamicResource TextLabelBrush}" VerticalAlignment="Center" FontWeight="Bold"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-2,-4,0">
-          <Button Content="—" Click="OnMinimize" Width="28" Height="22" Margin="0,0,2,0"
-                  Foreground="#FFCCCCCC" Background="Transparent" BorderThickness="0" FontSize="14" ToolTip="最小化到任务栏（常驻，可随时恢复）"/>
-          <Button Content="×" Click="OnExit" Width="28" Height="22"
-                  Foreground="#FFCCCCCC" Background="Transparent" BorderThickness="0" FontSize="14" ToolTip="退出程序"/>
+          <Button Style="{StaticResource TitleButton}" Content="—" Click="OnMinimize" Margin="0,0,2,0"
+                  ToolTip="最小化到任务栏（常驻，可随时恢复）"/>
+          <Button Style="{StaticResource TitleButton}" Content="×" Click="OnExit"
+                  ToolTip="退出程序"/>
         </StackPanel>
       </Grid>
     </Border>
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="8">
-        <!-- 账号信息 -->
-        <Border Visibility="{Binding ShowUserInfo, Converter={StaticResource BoolToVis}}"
-                Background="#FF2A2A2A" CornerRadius="3" Padding="6,3" Margin="0,0,0,6"
-                HorizontalAlignment="Left">
-          <TextBlock Text="{Binding UserInfo}" Foreground="#FF4FC3F7"/>
+    <!-- 唯一的外层滚动器（各 TAB 内不再有内层 ScrollViewer——外层给无限高度、内层从来滚不动，纯嵌套噪音）。
+         PreviewMouseWheel 见 code-behind：wpfui 样式化滚动器有「滚轮只在滚动条上生效」的已知问题，
+         隧道阶段直接驱动滚动绕过之 -->
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  PreviewMouseWheel="OnScrollPreviewMouseWheel">
+      <StackPanel Margin="12">
+        <!-- 外观：控制面板风格三选（跟随系统/浅色/深色），随设置持久化、即时生效 -->
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardTitle}" Text="外观"/>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="主题" VerticalAlignment="Center" Width="72" Foreground="{DynamicResource TextLabelBrush}"/>
+              <RadioButton Content="跟随系统" GroupName="UiTheme" Foreground="{DynamicResource TextLabelBrush}" VerticalAlignment="Center"
+                           IsChecked="{Binding UiTheme, Converter={StaticResource StringEquals}, ConverterParameter=System}"
+                           ToolTip="启动时按 Windows 的明暗设置选择；Windows 切换明暗后重启本程序生效"/>
+              <RadioButton Content="浅色" GroupName="UiTheme" Foreground="{DynamicResource TextLabelBrush}" VerticalAlignment="Center" Margin="12,0,0,0"
+                           IsChecked="{Binding UiTheme, Converter={StaticResource StringEquals}, ConverterParameter=Light}"/>
+              <RadioButton Content="深色" GroupName="UiTheme" Foreground="{DynamicResource TextLabelBrush}" VerticalAlignment="Center" Margin="12,0,0,0"
+                           IsChecked="{Binding UiTheme, Converter={StaticResource StringEquals}, ConverterParameter=Dark}"/>
+            </StackPanel>
+          </StackPanel>
         </Border>
 
-        <!-- 平台选择（单选） -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-          <RadioButton Content="B站" GroupName="Platform" Foreground="#FFCCCCCC" VerticalAlignment="Center"
-                       IsChecked="{Binding Platform, Converter={StaticResource EnumToBool}, ConverterParameter=Bilibili}"/>
-          <RadioButton Content="抖音" GroupName="Platform" Foreground="#FFCCCCCC" VerticalAlignment="Center" Margin="12,0,0,0"
-                       IsChecked="{Binding Platform, Converter={StaticResource EnumToBool}, ConverterParameter=Douyin}"
-                       ToolTip="抖音匿名连接，无需 Cookie；弹幕签名依赖本机 node（首次连接约 2s）"/>
-        </StackPanel>
+        <!-- 连接区：平台 / 房间 / 状态 / 统计 -->
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardTitle}" Text="连接"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+              <RadioButton Content="B站" GroupName="Platform" Foreground="#FFCCCCCC" VerticalAlignment="Center"
+                           IsChecked="{Binding Platform, Converter={StaticResource EnumToBool}, ConverterParameter=Bilibili}"/>
+              <RadioButton Content="抖音" GroupName="Platform" Foreground="#FFCCCCCC" VerticalAlignment="Center" Margin="12,0,0,0"
+                           IsChecked="{Binding Platform, Converter={StaticResource EnumToBool}, ConverterParameter=Douyin}"
+                           ToolTip="抖音匿名连接，无需 Cookie；弹幕签名依赖本机 node（首次连接约 2s）"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <TextBox Width="110" Text="{Binding RoomIdInput}" ToolTip="B站房间号" VerticalAlignment="Center"
+                       Visibility="{Binding IsBilibili, Converter={StaticResource BoolToVis}}"/>
+              <TextBox Width="110" Text="{Binding DouyinRoomId}" ToolTip="抖音房间号（live.douyin.com/ 后那串）" VerticalAlignment="Center"
+                       Visibility="{Binding IsDouyin, Converter={StaticResource BoolToVis}}"/>
+              <Button Content="连接" Command="{Binding ConnectCommand}" Margin="4,0" VerticalAlignment="Center"/>
+              <Button Content="断开" Command="{Binding DisconnectCommand}" Margin="4,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Status}" Foreground="{DynamicResource TextLabelBrush}" Margin="0,0,0,6"/>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextLabelBrush}"><Run Text="在线 "/><Run Text="{Binding OnlineCount}" Foreground="{DynamicResource AccentInfoBrush}"/></TextBlock>
+              <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextLabelBrush}"><Run Text="看过 "/><Run Text="{Binding WatchedCount}" Foreground="{DynamicResource AccentWatchBrush}"/></TextBlock>
+              <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextLabelBrush}"><Run Text="赞 "/><Run Text="{Binding LikesCount}" Foreground="{DynamicResource AccentLikeBrush}"/></TextBlock>
+            </StackPanel>
+          </StackPanel>
+        </Border>
 
-        <!-- 房间行：按平台显示对应房间号输入；连接/断开共用 -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-          <TextBox Width="100" Text="{Binding RoomIdInput}" ToolTip="B站房间号" VerticalAlignment="Center"
-                   Visibility="{Binding IsBilibili, Converter={StaticResource BoolToVis}}"/>
-          <TextBox Width="100" Text="{Binding DouyinRoomId}" ToolTip="抖音房间号（live.douyin.com/ 后那串）" VerticalAlignment="Center"
-                   Visibility="{Binding IsDouyin, Converter={StaticResource BoolToVis}}"/>
-          <Button Content="连接" Command="{Binding ConnectCommand}" Margin="4,0" VerticalAlignment="Center"/>
-          <Button Content="断开" Command="{Binding DisconnectCommand}" Margin="4,0" VerticalAlignment="Center"/>
-        </StackPanel>
-        <TextBlock Text="{Binding Status}" Foreground="#FFCCCCCC" Margin="0,0,0,6"/>
+        <!-- 账号信息徽章（有登录信息时才显示） -->
+        <Border Visibility="{Binding ShowUserInfo, Converter={StaticResource BoolToVis}}"
+                Style="{StaticResource Card}" Padding="10,6" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding UserInfo}" Foreground="{DynamicResource AccentInfoBrush}"/>
+        </Border>
 
-        <!-- 统计 -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-          <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#FFCCCCCC"><Run Text="在线 "/><Run Text="{Binding OnlineCount}" Foreground="#FF4FC3F7"/></TextBlock>
-          <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#FFCCCCCC"><Run Text="看过 "/><Run Text="{Binding WatchedCount}" Foreground="#FFC1FF"/></TextBlock>
-          <TextBlock VerticalAlignment="Center" Foreground="#FFCCCCCC"><Run Text="赞 "/><Run Text="{Binding LikesCount}" Foreground="#FFFF8A80"/></TextBlock>
-        </StackPanel>
+        <!-- 设置：分 TAB —— 弹幕 / 进场·关注 / 朗读 / 定向回复 -->
+        <TabControl Background="Transparent" Padding="0" Margin="0,0,0,8">
 
-        <!-- 设置：分 TAB —— 弹幕 / 进场·关注 -->
-        <TabControl Background="#FF1E1E1E" Padding="0" Margin="0,0,0,6">
-
-          <!-- 弹幕设置 -->
+          <!-- ── 弹幕窗设置 ── -->
           <TabItem Header="弹幕">
             <TabItem.Resources>
               <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="#FFCCCCCC"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextLabelBrush}"/>
               </Style>
             </TabItem.Resources>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Margin="6">
-                <CheckBox Content="窗口置顶" IsChecked="{Binding Topmost}" Foreground="#FFCCCCCC" Margin="0,2"/>
-                <CheckBox Content="悬浮（沉浸置顶 · 鼠标穿透）" IsChecked="{Binding IsFloating}" Foreground="#FFCCCCCC" Margin="0,2"
-                          ToolTip="置顶 + 半透明 + 鼠标完全穿透：游戏中点窗口不影响、不抢焦点。退出在此取消勾选"/>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="背景透明度" VerticalAlignment="Center" Width="72"/>
-                  <Slider Minimum="0.3" Maximum="1" Value="{Binding Opacity}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"/>
+            <StackPanel>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="窗口"/>
+                  <ui:ToggleSwitch Content="窗口置顶" IsChecked="{Binding Topmost}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="悬浮（沉浸置顶 · 鼠标穿透）" IsChecked="{Binding IsFloating}" Margin="0,4"
+                                   ToolTip="置顶 + 半透明 + 鼠标完全穿透：游戏中点窗口不影响、不抢焦点。退出在此取消勾选"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="背景透明度" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="0.3" Maximum="1" Value="{Binding Opacity}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="字号" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="8" Maximum="100" Value="{Binding FontSize}" TickFrequency="1" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"
+                            ToolTip="8~100（4K 大屏可开大）"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
+                    <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding FontFamily}" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="历史条数" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding MaxMessages, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="保留秒数" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding DanmuExpireSeconds, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"
+                             ToolTip="弹幕出现多少秒后自动消失（不再停在窗口里）；0 = 永久保留，只按「历史条数」截断"/>
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource CardHint}" Text="保留秒数设 0 = 不自动消失；两窗各自独立设置" Margin="0,2,0,4"/>
+                  <ui:ToggleSwitch Content="显示账号信息" IsChecked="{Binding ShowUserInfo}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="显示勋章" IsChecked="{Binding ShowMedal}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="显示时间" IsChecked="{Binding ShowTime}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="显示在线/看过/赞" IsChecked="{Binding ShowStats}" Margin="0,4"
+                                   ToolTip="弹幕窗顶部统计条；关闭后整条收起、弹幕区占满全窗"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="字号" VerticalAlignment="Center" Width="72"/>
-                  <Slider Minimum="8" Maximum="100" Value="{Binding FontSize}" TickFrequency="1" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"
-                          ToolTip="8~100（4K 大屏可开大）"/>
-                </StackPanel>
-                <!-- 文字描边：给每条弹幕套一圈硬外轮廓（游戏画面等复杂背景上更易读） -->
-                <CheckBox Content="文字描边" IsChecked="{Binding DanmuOutline}" Foreground="#FFCCCCCC" Margin="0,4"
-                          ToolTip="给每条弹幕加一圈硬描边（默认黑色，可在下两行改色/粗细）"/>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="描边色" VerticalAlignment="Center" Width="72"/>
-                  <Button Width="34" Height="22" Click="OnPickDanmuOutlineColor" ToolTip="点开颜色盘选择"
-                          Background="{Binding DanmuOutlineColor}" BorderBrush="#FF888888"/>
-                  <TextBox Text="{Binding DanmuOutlineColor, UpdateSourceTrigger=PropertyChanged}" Width="78" Margin="6,0,0,0" VerticalAlignment="Center"
-                           ToolTip="也可手填 #RRGGBB / #AARRGGBB"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="描边粗细" VerticalAlignment="Center" Width="72"/>
-                  <Slider Minimum="0.5" Maximum="6" Value="{Binding DanmuOutlineThickness}" TickFrequency="0.5" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
-                  <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding FontFamily}" Width="220" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="历史条数" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding MaxMessages, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="保留秒数" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding DanmuExpireSeconds, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"
-                           ToolTip="弹幕出现多少秒后自动消失（不再停在窗口里）；0 = 永久保留，只按「历史条数」截断"/>
-                </StackPanel>
-                <TextBlock Text="保留秒数设 0 = 不自动消失；两窗各自独立设置" Foreground="#FF888888" FontSize="11" Margin="0,0,0,6"/>
-                <CheckBox Content="显示账号信息" IsChecked="{Binding ShowUserInfo}" Foreground="#FFCCCCCC" Margin="0,4"/>
-                <CheckBox Content="显示勋章" IsChecked="{Binding ShowMedal}" Foreground="#FFCCCCCC" Margin="0,4"/>
-                <CheckBox Content="显示时间" IsChecked="{Binding ShowTime}" Foreground="#FFCCCCCC" Margin="0,4"/>
-                <CheckBox Content="显示在线/看过/赞" IsChecked="{Binding ShowStats}" Foreground="#FFCCCCCC" Margin="0,4"
-                          ToolTip="弹幕窗顶部统计条；关闭后整条收起、弹幕区占满全窗"/>
+              </Border>
 
-                <!-- 用户名 / 弹幕 文本样式（字体 + 颜色，各自独立可配） -->
-                <TextBlock Text="用户名样式" Foreground="#FFAAAAAA" Margin="0,8,0,2"/>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                  <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
-                  <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding UserNameFontFamily}" Width="220" VerticalAlignment="Center"/>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="文字描边"/>
+                  <ui:ToggleSwitch Content="开启描边" IsChecked="{Binding DanmuOutline}" Margin="0,4"
+                                   ToolTip="给每条弹幕加一圈硬描边（默认黑色，可在下两行改色/粗细）"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="描边色" VerticalAlignment="Center" Width="72"/>
+                    <Button Width="34" Height="22" Click="OnPickDanmuOutlineColor" ToolTip="点开颜色盘选择"
+                            Background="{Binding DanmuOutlineColor}" BorderBrush="{DynamicResource TextHintBrush}"/>
+                    <TextBox Text="{Binding DanmuOutlineColor, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="6,0,0,0" VerticalAlignment="Center"
+                             ToolTip="也可手填 #RRGGBB / #AARRGGBB"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="描边粗细" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="0.5" Maximum="6" Value="{Binding DanmuOutlineThickness}" TickFrequency="0.5" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                  <TextBlock Text="颜色" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding UserNameColor, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
-                  <Rectangle Width="16" Height="16" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{Binding UserNameColor}" Stroke="#FF555555"/>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="文本样式"/>
+                  <TextBlock Text="用户名" Foreground="{DynamicResource TextSubBrush}" Margin="0,2,0,2"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                    <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
+                    <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding UserNameFontFamily}" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                    <TextBlock Text="颜色" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding UserNameColor, UpdateSourceTrigger=PropertyChanged}" Width="110" VerticalAlignment="Center"/>
+                    <Rectangle Width="16" Height="16" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{Binding UserNameColor}" Stroke="{DynamicResource RowBorderBrush}"/>
+                  </StackPanel>
+                  <TextBlock Text="弹幕" Foreground="{DynamicResource TextSubBrush}" Margin="0,8,0,2"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                    <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
+                    <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding DanmuFontFamily}" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                    <TextBlock Text="颜色" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding DanmuColor, UpdateSourceTrigger=PropertyChanged}" Width="110" VerticalAlignment="Center"/>
+                    <Rectangle Width="16" Height="16" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{Binding DanmuColor}" Stroke="{DynamicResource RowBorderBrush}"/>
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource CardHint}" Text="颜色填 #RRGGBB 或 #AARRGGBB；改字体/颜色实时生效" Margin="0,4,0,0"/>
                 </StackPanel>
-
-                <TextBlock Text="弹幕样式" Foreground="#FFAAAAAA" Margin="0,6,0,2"/>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                  <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
-                  <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding DanmuFontFamily}" Width="220" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                  <TextBlock Text="颜色" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding DanmuColor, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
-                  <Rectangle Width="16" Height="16" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{Binding DanmuColor}" Stroke="#FF555555"/>
-                </StackPanel>
-                <TextBlock Text="颜色填 #RRGGBB 或 #AARRGGBB；改字体/颜色实时生效" Foreground="#FF888888" FontSize="11" Margin="0,0,0,6"/>
-              </StackPanel>
-            </ScrollViewer>
-          </TabItem>
-
-          <!-- 进场 / 关注 设置（独立窗口：字体 / 字号 / 透明度 / 开关） -->
-          <TabItem Header="进场/关注">
-            <TabItem.Resources>
-              <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="#FFCCCCCC"/>
-              </Style>
-            </TabItem.Resources>
-            <StackPanel Margin="6">
-              <CheckBox Content="接收进场（进入直播间）" IsChecked="{Binding ShowEntry}" Foreground="#FFCCCCCC" Margin="0,2"
-                        ToolTip="关闭后不再显示「进入直播间」"/>
-              <CheckBox Content="接收关注" IsChecked="{Binding ShowFollow}" Foreground="#FFCCCCCC" Margin="0,2"
-                        ToolTip="关闭后不再显示「关注了主播」"/>
-              <CheckBox Content="接收礼物" IsChecked="{Binding ShowGift}" Foreground="#FFCCCCCC" Margin="0,2"
-                        ToolTip="礼物/舰长与进场/关注一起显示在本窗口（主弹幕窗不再显示礼物）；舰长（GUARD_BUY）也按礼物处理，受此开关控制"/>
-              <CheckBox Content="接收SC（醒目留言）" IsChecked="{Binding ShowSuperChat}" Foreground="#FFCCCCCC" Margin="0,2"
-                        ToolTip="B站醒目留言与进场/关注/礼物一起显示在本窗口（主弹幕窗不再显示SC）"/>
-              <TextBlock Text="可只收进场、关注、礼物、SC 的任意组合（关闭=过滤，不进任何窗）" Foreground="#FF888888" FontSize="11" Margin="0,2,0,6" TextWrapping="Wrap"/>
-
-              <CheckBox Content="显示进场/关注窗口" IsChecked="{Binding ShowNotifyWindow}" Foreground="#FFCCCCCC" Margin="0,2"
-                        ToolTip="隐藏整个进场/关注窗口（消息仍会在后台接收，但需上一项开启）"/>
-              <TextBlock Text="隐藏后该窗口不显示（可随时再打开）" Foreground="#FF888888" FontSize="11" Margin="0,2,0,8"/>
-
-              <CheckBox Content="悬浮（沉浸置顶 · 鼠标穿透）" IsChecked="{Binding IsNotifyFloating}" Foreground="#FFCCCCCC" Margin="0,2"
-                        ToolTip="置顶 + 鼠标完全穿透。退出在此取消勾选"/>
-              <CheckBox Content="显示时间" IsChecked="{Binding NotifyShowTime}" Foreground="#FFCCCCCC" Margin="0,4"
-                        ToolTip="每条消息前显示 HH:mm:ss 时间戳（独立于弹幕窗的时间开关）"/>
-
-              <StackPanel Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="背景透明度" VerticalAlignment="Center" Width="72"/>
-                <Slider Minimum="0.3" Maximum="1" Value="{Binding NotifyOpacity}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"/>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="字号" VerticalAlignment="Center" Width="72"/>
-                <Slider Minimum="8" Maximum="100" Value="{Binding NotifyFontSize}" TickFrequency="1" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"
-                        ToolTip="8~100（4K 大屏可开大）"/>
-              </StackPanel>
-              <!-- 文字描边（通知窗独立设置） -->
-              <CheckBox Content="文字描边" IsChecked="{Binding NotifyOutline}" Foreground="#FFCCCCCC" Margin="0,4"
-                        ToolTip="给进场/关注/礼物文字加一圈硬描边（独立于弹幕窗的描边设置）"/>
-              <StackPanel Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="描边色" VerticalAlignment="Center" Width="72"/>
-                <Button Width="34" Height="22" Click="OnPickNotifyOutlineColor" ToolTip="点开颜色盘选择"
-                        Background="{Binding NotifyOutlineColor}" BorderBrush="#FF888888"/>
-                <TextBox Text="{Binding NotifyOutlineColor, UpdateSourceTrigger=PropertyChanged}" Width="78" Margin="6,0,0,0" VerticalAlignment="Center"
-                         ToolTip="也可手填 #RRGGBB / #AARRGGBB"/>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="描边粗细" VerticalAlignment="Center" Width="72"/>
-                <Slider Minimum="0.5" Maximum="6" Value="{Binding NotifyOutlineThickness}" TickFrequency="0.5" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"/>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
-                <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding NotifyFontFamily}" Width="220" VerticalAlignment="Center"/>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,4">
-                <TextBlock Text="保留秒数" VerticalAlignment="Center" Width="72"/>
-                <TextBox Text="{Binding NotifyExpireSeconds, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"
-                         ToolTip="进场/关注/礼物/SC 出现多少秒后自动消失；0 = 永久保留（独立于弹幕窗的保留秒数）"/>
-              </StackPanel>
-              <TextBlock Text="进场/关注是独立窗口，可单独拖动、调节大小；悬浮后窗口鼠标穿透、不可点，取消上方勾选退出" Foreground="#FF888888" FontSize="11" Margin="0,8,0,6" TextWrapping="Wrap"/>
+              </Border>
             </StackPanel>
           </TabItem>
 
-          <!-- 弹幕朗读（三引擎：Edge 在线 Azure 神经音 / GPT-SoVITS 音色克隆 / 系统内置 SAPI；朗读独立于显示） -->
+          <!-- ── 进场/关注窗设置 ── -->
+          <TabItem Header="进场/关注">
+            <TabItem.Resources>
+              <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource TextLabelBrush}"/>
+              </Style>
+            </TabItem.Resources>
+            <StackPanel>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="接收内容"/>
+                  <ui:ToggleSwitch Content="接收进场（进入直播间）" IsChecked="{Binding ShowEntry}" Margin="0,4"
+                                   ToolTip="关闭后不再显示「进入直播间」"/>
+                  <ui:ToggleSwitch Content="接收关注" IsChecked="{Binding ShowFollow}" Margin="0,4"
+                                   ToolTip="关闭后不再显示「关注了主播」"/>
+                  <ui:ToggleSwitch Content="接收礼物" IsChecked="{Binding ShowGift}" Margin="0,4"
+                                   ToolTip="礼物/舰长与进场/关注一起显示在本窗口（主弹幕窗不再显示礼物）；舰长（GUARD_BUY）也按礼物处理，受此开关控制"/>
+                  <ui:ToggleSwitch Content="接收SC（醒目留言）" IsChecked="{Binding ShowSuperChat}" Margin="0,4"
+                                   ToolTip="B站醒目留言与进场/关注/礼物一起显示在本窗口（主弹幕窗不再显示SC）"/>
+                  <TextBlock Style="{StaticResource CardHint}" Text="可只收进场、关注、礼物、SC 的任意组合（关闭=过滤，不进任何窗）" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="窗口"/>
+                  <ui:ToggleSwitch Content="显示进场/关注窗口" IsChecked="{Binding ShowNotifyWindow}" Margin="0,4"
+                                   ToolTip="隐藏整个进场/关注窗口（消息仍会在后台接收，但需上一项开启）"/>
+                  <TextBlock Style="{StaticResource CardHint}" Text="隐藏后该窗口不显示（可随时再打开）" Margin="0,0,0,2"/>
+                  <ui:ToggleSwitch Content="悬浮（沉浸置顶 · 鼠标穿透）" IsChecked="{Binding IsNotifyFloating}" Margin="0,4"
+                                   ToolTip="置顶 + 鼠标完全穿透。退出在此取消勾选"/>
+                  <ui:ToggleSwitch Content="显示时间" IsChecked="{Binding NotifyShowTime}" Margin="0,4"
+                                   ToolTip="每条消息前显示 HH:mm:ss 时间戳（独立于弹幕窗的时间开关）"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="背景透明度" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="0.3" Maximum="1" Value="{Binding NotifyOpacity}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="字号" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="8" Maximum="100" Value="{Binding NotifyFontSize}" TickFrequency="1" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"
+                            ToolTip="8~100（4K 大屏可开大）"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="字体" VerticalAlignment="Center" Width="72"/>
+                    <ComboBox ItemsSource="{Binding SystemFonts}" SelectedItem="{Binding NotifyFontFamily}" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="保留秒数" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding NotifyExpireSeconds, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"
+                             ToolTip="进场/关注/礼物/SC 出现多少秒后自动消失；0 = 永久保留（独立于弹幕窗的保留秒数）"/>
+                  </StackPanel>
+                  <TextBlock Style="{StaticResource CardHint}" Text="进场/关注是独立窗口，可单独拖动、调节大小；悬浮后窗口鼠标穿透、不可点，取消上方勾选退出" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="文字描边"/>
+                  <ui:ToggleSwitch Content="开启描边" IsChecked="{Binding NotifyOutline}" Margin="0,4"
+                                   ToolTip="给进场/关注/礼物文字加一圈硬描边（独立于弹幕窗的描边设置）"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="描边色" VerticalAlignment="Center" Width="72"/>
+                    <Button Width="34" Height="22" Click="OnPickNotifyOutlineColor" ToolTip="点开颜色盘选择"
+                            Background="{Binding NotifyOutlineColor}" BorderBrush="{DynamicResource TextHintBrush}"/>
+                    <TextBox Text="{Binding NotifyOutlineColor, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="6,0,0,0" VerticalAlignment="Center"
+                             ToolTip="也可手填 #RRGGBB / #AARRGGBB"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,4">
+                    <TextBlock Text="描边粗细" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="0.5" Maximum="6" Value="{Binding NotifyOutlineThickness}" TickFrequency="0.5" IsSnapToTickEnabled="True" Width="220" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </TabItem>
+
+          <!-- ── 弹幕朗读（三引擎：Edge 在线 Azure 神经音 / GPT-SoVITS 音色克隆 / 系统内置 SAPI）── -->
           <TabItem Header="朗读">
             <TabItem.Resources>
               <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="#FFCCCCCC"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextLabelBrush}"/>
               </Style>
             </TabItem.Resources>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Margin="6">
-                <CheckBox Content="启用弹幕朗读" IsChecked="{Binding TtsEnabled}" Foreground="#FFCCCCCC" Margin="0,2"
-                          ToolTip="开启后，聊天/SC/礼物按所选引擎合成播放。朗读独立于显示"/>
-                <!-- 引擎选择（三档：Edge 在线默认 / GPT-SoVITS 克隆 / 系统内置 SAPI） -->
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="语音引擎" VerticalAlignment="Center" Width="72"/>
-                  <RadioButton Content="Edge 在线（推荐·零配置）" GroupName="TtsEngine" Foreground="#FFCCCCCC" VerticalAlignment="Center"
-                               IsChecked="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=Edge}"
-                               ToolTip="Azure 神经音色（晓晓/云希等），免部署、免 key、免参考音频。需联网（直播本就联网）。音质远胜系统内置"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,2">
-                  <TextBlock Text="" Width="72"/>
-                  <RadioButton Content="GPT-SoVITS（克隆音色）" GroupName="TtsEngine" Foreground="#FFCCCCCC" VerticalAlignment="Center"
-                               IsChecked="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=GptSoVits}"
-                               ToolTip="音色克隆，需本地 GPT-SoVITS 服务 + 3~10 秒参考音频，音质最像、可克隆主播声音"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,2">
-                  <TextBlock Text="" Width="72"/>
-                  <RadioButton Content="系统内置（免参考音频）" GroupName="TtsEngine" Foreground="#FFCCCCCC" VerticalAlignment="Center"
-                               IsChecked="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=System}"
-                               ToolTip="零配置：用 Windows 自带语音（如 Microsoft Huihui 中文）。免参考音频、离线可用；音色取决于系统已装语音包，偏机械"/>
-                </StackPanel>
-                <CheckBox Content="读 弹幕" IsChecked="{Binding TtsReadDanmu}" Foreground="#FFCCCCCC" Margin="0,2"/>
-                <CheckBox Content="读 SC（醒目留言）" IsChecked="{Binding TtsReadSuperChat}" Foreground="#FFCCCCCC" Margin="0,2"/>
-                <CheckBox Content="读 礼物" IsChecked="{Binding TtsReadGift}" Foreground="#FFCCCCCC" Margin="0,2"/>
-                <CheckBox Content="读 用户名（xx 说：…）" IsChecked="{Binding TtsReadUserName}" Foreground="#FFCCCCCC" Margin="0,2"
-                          ToolTip="关掉则只读正文，不念用户名"/>
-                <!-- Edge 在线 专属 -->
-                <StackPanel Visibility="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=Edge}">
+            <StackPanel>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="开关与引擎"/>
+                  <ui:ToggleSwitch Content="启用弹幕朗读" IsChecked="{Binding TtsEnabled}" Margin="0,4"
+                                   ToolTip="开启后，聊天/SC/礼物按所选引擎合成播放。朗读独立于显示"/>
                   <StackPanel Orientation="Horizontal" Margin="0,4">
-                    <TextBlock Text="音色" VerticalAlignment="Center" Width="72"/>
-                    <ComboBox ItemsSource="{Binding EdgeVoices}" DisplayMemberPath="Display"
-                              SelectedValue="{Binding TtsEdgeVoice}" SelectedValuePath="Id" Width="220"
-                              ToolTip="Azure 神经音色：普通话 6 个 + 东北话/陕西话 + 粤语 3 个 + 台湾 3 个。下拉显示中文名，存的是音色 ID"/>
+                    <TextBlock Text="引擎" VerticalAlignment="Center" Width="72"/>
+                    <RadioButton Content="Edge 在线（推荐·零配置）" GroupName="TtsEngine" Foreground="#FFCCCCCC" VerticalAlignment="Center"
+                                 IsChecked="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=Edge}"
+                                 ToolTip="Azure 神经音色（晓晓/云希等），免部署、免 key、免参考音频。需联网（直播本就联网）。音质远胜系统内置"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,2">
+                    <TextBlock Text="" Width="72"/>
+                    <RadioButton Content="GPT-SoVITS（克隆音色）" GroupName="TtsEngine" Foreground="#FFCCCCCC" VerticalAlignment="Center"
+                                 IsChecked="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=GptSoVits}"
+                                 ToolTip="音色克隆，需本地 GPT-SoVITS 服务 + 3~10 秒参考音频，音质最像、可克隆主播声音"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,2">
+                    <TextBlock Text="" Width="72"/>
+                    <RadioButton Content="系统内置（免参考音频）" GroupName="TtsEngine" Foreground="#FFCCCCCC" VerticalAlignment="Center"
+                                 IsChecked="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=System}"
+                                 ToolTip="零配置：用 Windows 自带语音（如 Microsoft Huihui 中文）。免参考音频、离线可用；音色取决于系统已装语音包，偏机械"/>
+                  </StackPanel>
+                  <!-- Edge 在线 专属 -->
+                  <StackPanel Visibility="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=Edge}">
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <TextBlock Text="音色" VerticalAlignment="Center" Width="72"/>
+                      <ComboBox ItemsSource="{Binding EdgeVoices}" DisplayMemberPath="Display"
+                                SelectedValue="{Binding TtsEdgeVoice}" SelectedValuePath="Id" Width="220"
+                                ToolTip="Azure 神经音色：普通话 6 个 + 东北话/陕西话 + 粤语 3 个 + 台湾 3 个。下拉显示中文名，存的是音色 ID"/>
+                    </StackPanel>
+                  </StackPanel>
+                  <!-- GPT-SoVITS 专属 -->
+                  <StackPanel Visibility="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=GptSoVits}">
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <TextBlock Text="服务地址" VerticalAlignment="Center" Width="72"/>
+                      <TextBox Text="{Binding TtsServerUrl, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <TextBlock Text="参考音频*" VerticalAlignment="Center" Width="72"/>
+                      <TextBox Text="{Binding TtsRefAudioPath, UpdateSourceTrigger=PropertyChanged}" Width="170" VerticalAlignment="Center"
+                               ToolTip="克隆参考音频绝对路径（必填：GPT-SoVITS 靠它克隆音色，V2 无默认音色，须 3~10 秒）"/>
+                      <Button Content="…" Click="OnPickTtsRefAudio" Width="28" Margin="4,0,0,0" ToolTip="选择克隆参考音频(wav)"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <TextBlock Text="参考文本" VerticalAlignment="Center" Width="72"/>
+                      <TextBox Text="{Binding TtsPromptText, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <TextBlock Text="语气" VerticalAlignment="Center" Width="72"/>
+                      <Slider Minimum="0.1" Maximum="1.5" Value="{Binding TtsTemperature}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"
+                              ToolTip="采样温度=语气表现力：高=更丰富多变，低=更平稳；基础音色仍由参考音频定（默认 1.0）"/>
+                    </StackPanel>
+                  </StackPanel>
+                  <!-- 系统内置 专属 -->
+                  <StackPanel Visibility="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=System}">
+                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                      <TextBlock Text="音色" VerticalAlignment="Center" Width="72"/>
+                      <ComboBox ItemsSource="{Binding SystemVoices}" SelectedItem="{Binding TtsSystemVoice}" Width="220"
+                                ToolTip="系统已安装的语音（空=系统默认）"/>
+                    </StackPanel>
                   </StackPanel>
                 </StackPanel>
-                <!-- GPT-SoVITS 专属 -->
-                <StackPanel Visibility="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=GptSoVits}">
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="朗读内容"/>
+                  <ui:ToggleSwitch Content="读 弹幕" IsChecked="{Binding TtsReadDanmu}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="读 SC（醒目留言）" IsChecked="{Binding TtsReadSuperChat}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="读 礼物" IsChecked="{Binding TtsReadGift}" Margin="0,4"/>
+                  <ui:ToggleSwitch Content="读 用户名（xx 说：…）" IsChecked="{Binding TtsReadUserName}" Margin="0,4"
+                                   ToolTip="关掉则只读正文，不念用户名"/>
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="通用参数"/>
                   <StackPanel Orientation="Horizontal" Margin="0,4">
-                    <TextBlock Text="服务地址" VerticalAlignment="Center" Width="72"/>
-                    <TextBox Text="{Binding TtsServerUrl, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"/>
+                    <TextBlock Text="语速" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="0.5" Maximum="2" Value="{Binding TtsSpeed}" TickFrequency="0.1" Width="220" VerticalAlignment="Center"
+                            ToolTip="GPT-SoVITS speed_factor / 系统 Rate 均按此映射"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,4">
-                    <TextBlock Text="参考音频*" VerticalAlignment="Center" Width="72"/>
-                    <TextBox Text="{Binding TtsRefAudioPath, UpdateSourceTrigger=PropertyChanged}" Width="170" VerticalAlignment="Center"
-                             ToolTip="克隆参考音频绝对路径（必填：GPT-SoVITS 靠它克隆音色，V2 无默认音色，须 3~10 秒）"/>
-                    <Button Content="…" Click="OnPickTtsRefAudio" Width="28" Margin="4,0,0,0" ToolTip="选择克隆参考音频(wav)"/>
+                    <TextBlock Text="音量" VerticalAlignment="Center" Width="72"/>
+                    <Slider Minimum="0" Maximum="1" Value="{Binding TtsVolume}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,4">
-                    <TextBlock Text="参考文本" VerticalAlignment="Center" Width="72"/>
-                    <TextBox Text="{Binding TtsPromptText, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"/>
+                    <TextBlock Text="队列容量" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding TtsQueueCapacity, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Margin="0,4">
-                    <TextBlock Text="语气" VerticalAlignment="Center" Width="72"/>
-                    <Slider Minimum="0.1" Maximum="1.5" Value="{Binding TtsTemperature}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"
-                            ToolTip="采样温度=语气表现力：高=更丰富多变，低=更平稳；基础音色仍由参考音频定（默认 1.0）"/>
+                    <TextBlock Text="最长字数" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding TtsMaxLength, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
                   </StackPanel>
-                </StackPanel>
-                <!-- 系统内置 专属 -->
-                <StackPanel Visibility="{Binding TtsEngine, Converter={StaticResource StringEquals}, ConverterParameter=System}">
                   <StackPanel Orientation="Horizontal" Margin="0,4">
-                    <TextBlock Text="音色" VerticalAlignment="Center" Width="72"/>
-                    <ComboBox ItemsSource="{Binding SystemVoices}" SelectedItem="{Binding TtsSystemVoice}" Width="220"
-                              ToolTip="系统已安装的语音（空=系统默认）"/>
+                    <TextBlock Text="屏蔽词" VerticalAlignment="Center" Width="72"/>
+                    <TextBox Text="{Binding TtsBlockedWords, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"
+                             ToolTip="逗号分隔，命中任一则不读"/>
                   </StackPanel>
                 </StackPanel>
-                <!-- 通用 -->
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="语速" VerticalAlignment="Center" Width="72"/>
-                  <Slider Minimum="0.5" Maximum="2" Value="{Binding TtsSpeed}" TickFrequency="0.1" Width="220" VerticalAlignment="Center"
-                          ToolTip="GPT-SoVITS speed_factor / 系统 Rate 均按此映射"/>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="不念用户"/>
+                  <TextBlock Style="{StaticResource CardHint}" Text="这些人的弹幕不朗读，仍正常显示（礼物/SC 不受影响）" Margin="0,0,0,4"/>
+                  <Button Content="＋ 添加用户" Command="{Binding AddMutedUserCommand}" HorizontalAlignment="Left" Margin="0,0,0,2"/>
+                  <ItemsControl ItemsSource="{Binding MutedUsers}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="{DynamicResource RowBrush}" CornerRadius="6" Padding="8" Margin="0,4,0,0">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"
+                                     ToolTip="该用户的弹幕不朗读（仍正常显示；礼物/SC 不受影响，也不触发定向回复）"/>
+                            <Button Content="删" Command="{Binding DataContext.RemoveMutedUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}" Width="30" Margin="8,0,0,0" ToolTip="移除这个用户"/>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="音量" VerticalAlignment="Center" Width="72"/>
-                  <Slider Minimum="0" Maximum="1" Value="{Binding TtsVolume}" TickFrequency="0.05" Width="220" VerticalAlignment="Center"/>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="礼物感谢文案"/>
+                  <TextBox Text="{Binding TtsGiftTemplate, UpdateSourceTrigger=PropertyChanged}" FontSize="12"
+                           ToolTip="支持占位符：{用户名} {礼物名} {数量}（数量=实际个数）。例：感谢{用户名}送的{礼物名}。改完立即生效（不用重启）"/>
+                  <TextBlock Style="{StaticResource CardHint}" Text="留空 = 默认「xx 送了 N 个 yy」。占位符：{用户名} {礼物名} {数量}（数量=实际个数），示例：感谢{用户名}送的{礼物名}。对礼物朗读生效（含舰长）；SC 播报、定向回复不变" Margin="0,4,0,0"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="队列容量" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding TtsQueueCapacity, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
+              </Border>
+
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="测试与状态"/>
+                  <Button Content="测试朗读" Command="{Binding TestTtsCommand}" Margin="0,2,0,4" HorizontalAlignment="Left"/>
+                  <!-- TTS 健康状态行：60s 心跳 + 真实合成结果（微软服务端故障时红字提示，等恢复即可） -->
+                  <TextBlock Text="{Binding TtsHealthText}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="#FF8FD08F"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding TtsHealthWarn}" Value="True">
+                            <Setter Property="Foreground" Value="#FFFF7070"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock Style="{StaticResource CardHint}" Text="Edge 在线：Azure 神经音色，免部署免 key（需联网；非官方端点，偶发失效时切系统内置兜底）。GPT-SoVITS：需本地启动 api（默认 127.0.0.1:9880）+ 3~10 秒参考音频，可克隆音色。系统内置：零配置离线，音色偏机械。切换引擎/音色立即生效；朗读与显示各自独立" Margin="0,6,0,0"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="最长字数" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding TtsMaxLength, UpdateSourceTrigger=PropertyChanged}" Width="100" VerticalAlignment="Center"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4">
-                  <TextBlock Text="屏蔽词" VerticalAlignment="Center" Width="72"/>
-                  <TextBox Text="{Binding TtsBlockedWords, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"
-                           ToolTip="逗号分隔，命中任一则不读"/>
-                </StackPanel>
-                <!-- 不念用户（用户名黑名单）：可编辑行列表，一行一个用户名 -->
-                <TextBlock Text="不念用户（这些人的弹幕不朗读，仍正常显示）" Margin="0,8,0,2" TextWrapping="Wrap"/>
-                <Button Content="＋ 添加用户" Command="{Binding AddMutedUserCommand}" HorizontalAlignment="Left" Margin="0,0,0,2"/>
-                <ItemsControl ItemsSource="{Binding MutedUsers}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border Background="#FF2A2A2A" CornerRadius="3" Padding="6" Margin="0,4,0,0">
-                        <StackPanel Orientation="Horizontal">
-                          <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"
-                                   ToolTip="该用户的弹幕不朗读（仍正常显示；礼物/SC 不受影响，也不触发定向回复）"/>
-                          <Button Content="删" Command="{Binding DataContext.RemoveMutedUserCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                  CommandParameter="{Binding}" Width="30" Margin="8,0,0,0" ToolTip="移除这个用户"/>
-                        </StackPanel>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <!-- 礼物感谢文案模板：占位符填空，空 = 内置默认「xx 送了 N 个 yy」 -->
-                <TextBlock Text="礼物感谢文案（留空 = 默认「xx 送了 N 个 yy」）" Margin="0,8,0,2" TextWrapping="Wrap"/>
-                <TextBox Text="{Binding TtsGiftTemplate, UpdateSourceTrigger=PropertyChanged}" FontSize="12"
-                         ToolTip="支持占位符：{用户名} {礼物名} {数量}（数量=实际个数）。例：感谢{用户名}送的{礼物名}。改完立即生效（不用重启）"/>
-                <TextBlock Text="占位符：{用户名} {礼物名} {数量}（数量=实际个数）。示例：感谢{用户名}送的{礼物名}。对礼物朗读生效（含舰长）；SC 播报、定向回复不变" Foreground="#FF888888" FontSize="11" Margin="0,2,0,6" TextWrapping="Wrap"/>
-                <Button Content="测试朗读" Command="{Binding TestTtsCommand}" Margin="0,6,0,4" HorizontalAlignment="Left"/>
-                <!-- TTS 健康状态行：60s 心跳 + 真实合成结果（微软服务端故障时红字提示，等恢复即可） -->
-                <TextBlock Text="{Binding TtsHealthText}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap">
-                  <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                      <Setter Property="Foreground" Value="#FF8FD08F"/>
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding TtsHealthWarn}" Value="True">
-                          <Setter Property="Foreground" Value="#FFFF7070"/>
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </TextBlock.Style>
-                </TextBlock>
-                <TextBlock Text="Edge 在线：Azure 神经音色，免部署免 key（需联网；非官方端点，偶发失效时切系统内置兜底）。GPT-SoVITS：需本地启动 api（默认 127.0.0.1:9880）+ 3~10 秒参考音频，可克隆音色。系统内置：零配置离线，音色偏机械。切换引擎/音色立即生效；朗读与显示各自独立" Foreground="#FF888888" FontSize="11" Margin="0,2,0,6" TextWrapping="Wrap"/>
-              </StackPanel>
-            </ScrollViewer>
+              </Border>
+            </StackPanel>
           </TabItem>
 
-          <!-- 定向回复：弹幕命中关键词 → 不读原弹幕，改念指定文字 / 播放指定音频（wav/mp3）；
-               规则从上往下匹配，前面命中后不再判断后面的 -->
+          <!-- ── 定向回复：弹幕命中关键词 → 不读原弹幕，改念指定文字 / 播放指定音频（wav/mp3）── -->
           <TabItem Header="定向回复">
             <TabItem.Resources>
               <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="#FFCCCCCC"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextLabelBrush}"/>
               </Style>
             </TabItem.Resources>
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Margin="6">
-                <CheckBox Content="启用定向回复" IsChecked="{Binding ReplyRulesEnabled}" Foreground="#FFCCCCCC" Margin="0,0,0,4"
-                          ToolTip="总开关：关闭后所有规则都不参与匹配（配置保留，随时勾回）。临时停某一条用每行开头的勾选框"/>
-                <TextBlock Text="弹幕命中关键词 → 不读这条弹幕，改念一句指定的话，或播放一段音频（wav/mp3）" TextWrapping="Wrap"/>
-                <TextBlock Text="规则从上往下匹配，前面的命中后不再判断后面的。独立于「读弹幕」开关（可关掉普通弹幕朗读、只留定向回复）；只对弹幕正文生效，礼物/SC/进场不触发" Foreground="#FF888888" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,6"/>
-                <Button Content="＋ 添加规则" Command="{Binding AddReplyRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,2"/>
-                <ItemsControl ItemsSource="{Binding ReplyRules}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border Background="#FF2A2A2A" CornerRadius="3" Padding="6" Margin="0,4,0,0">
-                        <StackPanel>
-                          <StackPanel Orientation="Horizontal">
-                            <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,6,0"
-                                      ToolTip="不勾选 = 临时禁用这条规则（配置保留，随时勾回）"/>
-                            <TextBlock Text="关键词" Width="56" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" Width="110" VerticalAlignment="Center"
-                                     ToolTip="弹幕正文包含该词即命中（不分大小写）"/>
-                            <Button Content="↑" Command="{Binding DataContext.MoveReplyRuleUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding}" Width="24" Margin="8,0,2,0" ToolTip="上移（越靠上越先匹配）"/>
-                            <Button Content="↓" Command="{Binding DataContext.MoveReplyRuleDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding}" Width="24" Margin="2,0,2,0" ToolTip="下移"/>
-                            <Button Content="删" Command="{Binding DataContext.RemoveReplyRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding}" Width="30" Margin="2,0,0,0" ToolTip="删除这条规则"/>
+            <StackPanel>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource CardTitle}" Text="回复规则"/>
+                  <ui:ToggleSwitch Content="启用定向回复" IsChecked="{Binding ReplyRulesEnabled}" Margin="0,0,0,4"
+                                   ToolTip="总开关：关闭后所有规则都不参与匹配（配置保留，随时勾回）。临时停某一条用每行开头的勾选框"/>
+                  <TextBlock Style="{StaticResource CardHint}" Text="弹幕命中关键词 → 不读这条弹幕，改念一句指定的话，或播放一段音频（wav/mp3）。规则从上往下匹配，前面的命中后不再判断后面的。独立于「读弹幕」开关（可关掉普通弹幕朗读、只留定向回复）；只对弹幕正文生效，礼物/SC/进场不触发" Margin="0,0,0,6"/>
+                  <Button Content="＋ 添加规则" Command="{Binding AddReplyRuleCommand}" HorizontalAlignment="Left" Margin="0,0,0,2"/>
+                  <ItemsControl ItemsSource="{Binding ReplyRules}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="{DynamicResource RowBrush}" CornerRadius="6" Padding="8" Margin="0,4,0,0">
+                          <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                              <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                        ToolTip="不勾选 = 临时禁用这条规则（配置保留，随时勾回）"/>
+                              <TextBlock Text="关键词" Width="56" VerticalAlignment="Center"/>
+                              <TextBox Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" Width="110" VerticalAlignment="Center"
+                                       ToolTip="弹幕正文包含该词即命中（不分大小写）"/>
+                              <Button Content="↑" Command="{Binding DataContext.MoveReplyRuleUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      CommandParameter="{Binding}" Width="24" Margin="8,0,2,0" ToolTip="上移（越靠上越先匹配）"/>
+                              <Button Content="↓" Command="{Binding DataContext.MoveReplyRuleDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      CommandParameter="{Binding}" Width="24" Margin="2,0,2,0" ToolTip="下移"/>
+                              <Button Content="删" Command="{Binding DataContext.RemoveReplyRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      CommandParameter="{Binding}" Width="30" Margin="2,0,0,0" ToolTip="删除这条规则"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                              <TextBlock Text="回复方式" Width="56" VerticalAlignment="Center"/>
+                              <ComboBox ItemsSource="{Binding Source={x:Static vm:ReplyRuleViewModel.ActionOptions}}"
+                                        DisplayMemberPath="Display" SelectedValuePath="Id"
+                                        SelectedValue="{Binding Action}" Width="90" VerticalAlignment="Center"/>
+                              <Button Content="试听" Command="{Binding DataContext.TestReplyRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      CommandParameter="{Binding}" Margin="8,0,0,0" ToolTip="直接播一次这条规则的回复（需已填内容）"/>
+                            </StackPanel>
+                            <!-- 回复文字（方式=念文字 时显示） -->
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                                        Visibility="{Binding Action, Converter={StaticResource StringEquals}, ConverterParameter=text}">
+                              <TextBlock Text="回复文字" Width="56" VerticalAlignment="Center"/>
+                              <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"
+                                       ToolTip="命中后念这句话（原样念：不走屏蔽词/字数上限/读用户名）"/>
+                            </StackPanel>
+                            <!-- 音频文件（方式=播音频 时显示） -->
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
+                                        Visibility="{Binding Action, Converter={StaticResource StringEquals}, ConverterParameter=sound}">
+                              <TextBlock Text="音频文件" Width="56" VerticalAlignment="Center"/>
+                              <TextBox Text="{Binding SoundPath, UpdateSourceTrigger=PropertyChanged}" Width="170" VerticalAlignment="Center"
+                                       ToolTip="命中后播放的本地 wav / mp3（音量随「朗读」TAB 音量滑杆）"/>
+                              <Button Content="…" Click="OnPickReplySound" Width="28" Margin="4,0,0,0" ToolTip="选择音频文件(wav/mp3)"/>
+                            </StackPanel>
                           </StackPanel>
-                          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="回复方式" Width="56" VerticalAlignment="Center"/>
-                            <ComboBox ItemsSource="{Binding Source={x:Static vm:ReplyRuleViewModel.ActionOptions}}"
-                                      DisplayMemberPath="Display" SelectedValuePath="Id"
-                                      SelectedValue="{Binding Action}" Width="90" VerticalAlignment="Center"/>
-                            <Button Content="试听" Command="{Binding DataContext.TestReplyRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding}" Margin="8,0,0,0" ToolTip="直接播一次这条规则的回复（需已填内容）"/>
-                          </StackPanel>
-                          <!-- 回复文字（方式=念文字 时显示） -->
-                          <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
-                                      Visibility="{Binding Action, Converter={StaticResource StringEquals}, ConverterParameter=text}">
-                            <TextBlock Text="回复文字" Width="56" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Width="220" VerticalAlignment="Center"
-                                     ToolTip="命中后念这句话（原样念：不走屏蔽词/字数上限/读用户名）"/>
-                          </StackPanel>
-                          <!-- 音频文件（方式=播音频 时显示） -->
-                          <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
-                                      Visibility="{Binding Action, Converter={StaticResource StringEquals}, ConverterParameter=sound}">
-                            <TextBlock Text="音频文件" Width="56" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding SoundPath, UpdateSourceTrigger=PropertyChanged}" Width="170" VerticalAlignment="Center"
-                                     ToolTip="命中后播放的本地 wav / mp3（音量随「朗读」TAB 音量滑杆）"/>
-                            <Button Content="…" Click="OnPickReplySound" Width="28" Margin="4,0,0,0" ToolTip="选择音频文件(wav/mp3)"/>
-                          </StackPanel>
-                        </StackPanel>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="典型用法：常问的问题（怎么加好友/几点下播）配一句固定答复；口号/梗配一段音效。改动即时生效，随设置自动保存" Foreground="#FF888888" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,6"/>
-              </StackPanel>
-            </ScrollViewer>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Style="{StaticResource CardHint}" Text="典型用法：常问的问题（怎么加好友/几点下播）配一句固定答复；口号/梗配一段音效。改动即时生效，随设置自动保存" Margin="0,6,0,0"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
           </TabItem>
         </TabControl>
 
-        <!-- Cookie（B站专用；扫码登录自动填入，只读不可手改；抖音匿名连接，整段隐藏） -->
-        <StackPanel Visibility="{Binding IsBilibili, Converter={StaticResource BoolToVis}}">
-          <TextBlock Text="Cookie" Foreground="#FFCCCCCC" Margin="0,6,0,2"/>
-          <TextBox Text="{Binding Cookie}" Width="312" Margin="0,0,0,4"
-                   IsReadOnly="True" IsReadOnlyCaretVisible="False"
-                   TextWrapping="NoWrap" HorizontalAlignment="Left"
-                   ToolTip="由扫码登录自动填入，不可手动修改"/>
-          <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-            <Button Content="扫码登录" Click="OnQrLoginClick" Margin="0,0,4,0"/>
+        <!-- Cookie / 登录（B站专用；扫码登录自动填入，只读不可手改；抖音匿名连接，整段隐藏） -->
+        <Border Visibility="{Binding IsBilibili, Converter={StaticResource BoolToVis}}" Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardTitle}" Text="账号 / Cookie"/>
+            <TextBox Text="{Binding Cookie}" Width="336" Margin="0,0,0,4"
+                     IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                     TextWrapping="NoWrap" HorizontalAlignment="Left"
+                     ToolTip="由扫码登录自动填入，不可手动修改"/>
+            <Button Content="扫码登录" Click="OnQrLoginClick" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+            <TextBlock Style="{StaticResource CardHint}" Text="Cookie 由扫码登录自动填入（只读，不可手改）；下次连接生效"/>
           </StackPanel>
-          <TextBlock Text="Cookie 由扫码登录自动填入（只读，不可手改）；下次连接生效" Foreground="#FF888888" FontSize="11" Margin="0,0,0,6"/>
-        </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
   </Grid>

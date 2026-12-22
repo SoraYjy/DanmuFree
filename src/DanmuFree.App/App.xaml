@@ -1,8 +1,27 @@
 <Application x:Class="DanmuFree.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:local="clr-namespace:DanmuFree.App">
     <Application.Resources>
-
+        <!-- 全局字典（App 级）：
+             ① wpfui 主题字典在 App 级——ControlWindow.ApplyUiTheme 切风格时整体替换这一条（直接换字典，
+                刻意不调库的 ApplicationThemeManager.Apply，原因见该方法注释）；ControlWindow 只合
+                ControlsDictionary（隐式样式留在窗口级、不外溢到自绘的弹幕窗/通知窗，其隐式样式的
+                颜色键经 app 级主题解析）。
+             ② 自有调色板（UIPalette/）：控制窗 chrome 的语义色刷，风格切换时 ControlWindow 代码把
+                这一条整体替换成 Light/Dark 版；初始 Dark，启动时按 UiTheme 设置校正。 -->
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Dark" />
+        <!-- wpfui 基础变量（DefaultIconFontSize/ControlContentThemeFontSize/圆角等）必须显式合到 App 级：
+             FontIcon 构造函数直接读 UiApplication.Current.Resources["DefaultIconFontSize"]，而
+             UiApplication 的行为取决于 App 级是否「有」资源——空则走宽松回退（旧结构侥幸不崩），
+             有（哪怕一条合并字典）则严格模式、只查 App 级 → 缺这个键 = SymbolIcon 一创建就崩
+             （实测：FontSize 收到 null，报 ""不是 FontSize 的有效值）。 -->
+        <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Resources/Variables.xaml" />
+        <ResourceDictionary Source="UIPalette/Dark.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
     </Application.Resources>
 </Application>

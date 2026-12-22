@@ -31,8 +31,10 @@ echo "node.exe 源：$NODE_SRC"
 
 echo "[1/3] publish（self-contained · single-file · win-x64）..."
 rm -rf "$OUT"
+# -p:ProdBuild=true：正式实例（DanmuFree.exe + %AppData%\DanmuFree）。默认构建是验收实例
+# （DanmuFreeDebug.exe + DanmuFree-debug），见 pack-debug.sh 与 CLAUDE.md「v2.0.0 开发隔离」。
 dotnet publish src/DanmuFree.App -c Release -r win-x64 --self-contained \
-  -p:PublishSingleFile=true -o "$OUT"
+  -p:PublishSingleFile=true -p:ProdBuild=true -o "$OUT"
 
 echo "[2/3] 复制 node.exe + 完整 sign/ + 验证签名..."
 mkdir -p "$OUT/node"

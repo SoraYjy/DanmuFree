@@ -23,6 +23,7 @@ B站 / 抖音直播间弹幕桌面客户端（Windows）。把弹幕 / 礼物 / 
 | **弹幕朗读** | 三引擎：**Edge 在线**（Azure 神经音，零配置·默认·14 中文音色）+ GPT-SoVITS 克隆 + 系统内置；礼物连送聚合不刷屏 |
 | **定向回复** | 弹幕命中关键词 → 不读原文，改念固定回复或播放音效（wav/mp3）；多条规则从上往下、首条命中即停；总开关一键启停，每条可勾选临时禁用 |
 | **持久化** | cookie / 窗口位置·大小 / 悬浮态 自动存盘，重开还原 |
+| **控制面板** | Fluent 风格界面，设置按功能分区成卡片；风格可切换（跟随系统 / 浅色 / 深色），只影响面板本身 |
 
 > 弹幕聊天与礼物 / SC / 进场关注分两路：聊天在弹幕窗，事件在通知窗。
 
@@ -38,10 +39,11 @@ B站 / 抖音直播间弹幕桌面客户端（Windows）。把弹幕 / 礼物 / 
 
 需要 **.NET 8 SDK**；抖音签名与 Edge 在线朗读的 sidecar 还需本机 **Node.js**（PATH 里有 `node`；打包分发自带，用户机无需装）。
 ```bash
-dotnet run --project src/DanmuFree.App                                   # debug 运行
-# 或双击构建产物：src/DanmuFree.App/bin/Debug/net8.0-windows/DanmuFree.exe
-./pack.sh                          # Git Bash 里打包绿色版 → dist/DanmuFree/
+dotnet run --project src/DanmuFree.App      # 开发运行（产物是 DanmuFreeDebug.exe）
+./pack-debug.sh                             # Git Bash 里打验收包 → debug/DanmuFreeDebug.exe
+./pack.sh                                   # Git Bash 里打正式发行包 → dist/DanmuFree/
 ```
+> 从源码构建出来的是**开发实例**：程序名 `DanmuFreeDebug.exe`，设置和日志在 `%AppData%\DanmuFree-debug\`（首次启动自动从正式版复制一份设置），窗口标题带 `[DEBUG]`。它可以和你正在用的正式版同时开着，互不影响。
 > Windows 的 **PowerShell / cmd 用 `.\pack.cmd`**（= pack.sh 的入口，别用 `.\pack.sh`——那会走 `.sh` 文件关联弹个 git-bash 窗口又秒关、看不到输出）。
 
 ### 登录 & 连接
@@ -57,10 +59,11 @@ dotnet run --project src/DanmuFree.App                                   # debug
 
 ## 配置一览
 
-控制面板分四个 TAB：
+控制面板顶部是「外观」「连接」两张卡片，下面分四个 TAB；每个 TAB 里再按功能分成带标题的卡片：
 
-| TAB | 可配置项 |
+| | 可配置项 |
 |---|---|
+| **外观**（TAB 之上） | 风格：跟随系统 / 浅色 / 深色。只影响控制面板，弹幕窗、通知窗不变；默认深色。「跟随系统」在启动时生效，Windows 切换明暗后需重启程序 |
 | **弹幕** | 置顶 · 背景透明度 · 字号(8~100) · 字体 · **文字描边(颜色盘选色/粗细)** · 历史条数 · 保留秒数(0=永久) · 显示账号/勋章/时间/统计条(在线·看过·赞) · 用户名/弹幕字体颜色 · **弹幕窗悬浮** |
 | **进场/关注** | 接收进场 · 接收关注 · 显示通知窗 · 显示时间 · 保留秒数(0=永久) · 字号(8~100)/字体/透明度 · **文字描边** · **通知窗悬浮** |
 | **朗读** | 开关 · 引擎(Edge在线/GPT-SoVITS/系统) · 音色 · 读哪些(弹幕·SC·礼物·用户名) · 语速 · 语气(采样温度) · 音量 · 屏蔽词 · 不念用户 · **礼物感谢文案**（自定义模板） · 测试 · **健康状态行**（60s 心跳：微软服务端故障时红字提示原因，一眼分清「软件坏了」还是「微软挂了」） |
@@ -93,6 +96,7 @@ API 起好后，在 DanmuFree「朗读」TAB 选 **GPT-SoVITS**，填 **服务�
 - 抖音签名 `sign/sign.js` 是 webmssdk 的反混淆产物，跟随 [saermart/DouyinLiveWebFetcher](https://github.com/saermart/DouyinLiveWebFetcher) 维护。
 - 朗读：[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)、Windows SAPI / [System.Speech](https://learn.microsoft.com/dotnet/api/system.speech)；播放 [NAudio](https://github.com/naudio/NAudio)。
 - [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)、[QRCoder](https://github.com/codebude/QRCoder)、Microsoft .NET / WPF。
+- 控制面板外观：[WPF UI](https://github.com/lepoco/wpfui)（Fluent 风格控件库）。
 
 ## 协议
 

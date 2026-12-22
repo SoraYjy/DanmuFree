@@ -11,9 +11,8 @@ namespace DanmuFree.App.Services;
 /// </summary>
 public sealed class SettingsService
 {
-    private static string BaseDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DanmuFree");
+    // 数据目录走 AppPaths（v2.0.0 两实例制：验收实例在 %AppData%/DanmuFree-debug，见 AppPaths 注释）。
+    private static string BaseDir => AppPaths.Root;
 
     private static string SettingsPath => Path.Combine(BaseDir, "settings.json");
 

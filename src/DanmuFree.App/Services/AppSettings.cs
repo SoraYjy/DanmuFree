@@ -106,6 +106,10 @@ public sealed class AppSettings
     // （旧 settings.json 无此字段 → null → 默认文案，兼容）
     public string? TtsGiftTemplate { get; set; } = "";
 
+    // 控制面板风格（v2.0.0 UI 重构）："System"（跟随系统明暗）/ "Light" / "Dark"。
+    // 默认 Dark 与既有暗色观感一致（旧 settings.json 无此字段 → Dark，兼容）。
+    public string UiTheme { get; set; } = "Dark";
+
     // 定向回复规则（弹幕命中关键词 → 不读原文，改念文字/播音频；从上往下首条命中即停）。
     public bool ReplyRulesEnabled { get; set; } = true;   // 总开关（旧 settings.json 无此字段 → 默认开，兼容）
     public List<ReplyRuleConfig> ReplyRules { get; set; } = new();

@@ -9,6 +9,9 @@
     <PackageReference Include="QRCoder" Version="1.8.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="System.Speech" Version="8.0.0" />
+    <!-- Fluent/Win11 控件库（v2.0.0 UI 重构）：4.3.0 起旧版(≤4.2)被官方标记 deprecated 有严重 bug。
+         仅在 ControlWindow 作用域合并字典（restyle-only）——弹幕窗/通知窗自绘样式不受隐式样式污染。 -->
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 
   <!-- 抖音签名 sidecar：sign/sign_runner.js 由 node 子进程跑（webmssdk + jsdom），
@@ -43,7 +46,7 @@
     <!-- 产物名 / 元数据（右键 exe → 属性 → 详细信息可见） -->
     <AssemblyName>DanmuFree</AssemblyName>
     <RootNamespace>DanmuFree.App</RootNamespace>
-    <Version>1.0.11</Version>
+    <Version>2.0.0</Version>
     <Company>Sora</Company>
     <Product>DanmuFree</Product>
     <Description>B站 / 抖音直播间弹幕桌面客户端</Description>
@@ -55,6 +58,16 @@
     <!-- self-contained 单文件 publish：把 5 个 WPF 原生 dll 也折进 exe，
          产出从「exe + 5 dll + sign + node」精简成「exe + sign + node」 -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <!-- 实例变体（v2.0.0 开发隔离，两实例制）：默认构建=验收实例——exe 改名 DanmuFreeDebug.exe、
+       DEBUG_VARIANT 生效（数据目录 %AppData%\DanmuFree-debug、窗口标题 [DEBUG]），与用户
+       正在跑的正式应用双开互不影响。只有 pack.sh（正式发布）传 -p:ProdBuild=true 才是正式
+       实例（DanmuFree.exe + %AppData%\DanmuFree）。默认收紧是刻意的：忘传标志的最坏结果是
+       新构建跑在隔离目录（安全方向）；反之（默认正式）开发调试会污染正式 settings.json。 -->
+  <PropertyGroup Condition="'$(ProdBuild)' != 'true'">
+    <AssemblyName>DanmuFreeDebug</AssemblyName>
+    <DefineConstants>$(DefineConstants);DEBUG_VARIANT</DefineConstants>
   </PropertyGroup>
 
   <!-- Release 不带 pdb（调试符号不进分发包） -->
