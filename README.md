@@ -31,7 +31,7 @@ B站 / 抖音直播间弹幕桌面客户端（Windows）。把弹幕 / 礼物 / 
 
 ### ① 下载即用（普通用户，推荐）
 
-1. 到 [Releases](https://github.com/SoraYjy/DanmuFree/releases/latest) 下 **`DanmuFree-vX.Y.Z-win-x64.zip`**（~260MB，自带运行环境）
+1. 到 [Releases](https://github.com/SoraYjy/DanmuFree/releases/latest) 下 **`DanmuFree-vX.Y.Z-win-x64.zip`**（~270MB，自带运行环境）
 2. 解压到任意目录
 3. 双击 **`DanmuFree.exe`** —— 无需装 .NET / Node
 
